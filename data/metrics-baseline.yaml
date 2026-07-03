@@ -1,0 +1,56 @@
+# Pre-automation baseline (manual CLI deployments)
+# Collected May 2025 — 4-week observation period before ConfigMaster rollout
+
+period:
+  start: "2025-05-05"
+  end: "2025-06-01"
+  label: "Manual baseline"
+
+deployments:
+  total: 40
+  successful: 33
+  failed: 7
+  rollbacks_required: 5
+
+error_rate_percent: 17.5
+avg_deploy_time_minutes: 38
+avg_devices_per_change: 1.2
+audit_coverage_percent: 42
+
+common_errors:
+- category: "VLAN misconfiguration"
+  count: 3
+  example: "Wrong VLAN ID applied to access port on sw-dist-01"
+- category: "SSH/security drift"
+  count: 2
+  example: "Telnet left enabled after manual troubleshooting"
+- category: "Typo in hostname"
+  count: 2
+  example: "Hostname mismatch between DNS and device config"
+
+# Post-automation results (ConfigMaster rollout)
+post_automation:
+  period:
+    start: "2025-06-15"
+    end: "2025-08-22"
+    label: "ConfigMaster automated"
+
+  deployments:
+    total: 57
+    successful: 51
+    failed: 6
+    rollbacks_required: 2
+
+  error_rate_percent: 10.5
+  avg_deploy_time_minutes: 11
+  avg_devices_per_change: 3.4
+  audit_coverage_percent: 100
+
+  improvements:
+    error_rate_reduction_percent: 40.0
+    deploy_time_reduction_percent: 71.0
+    deployment_velocity_multiplier: 2.8
+
+targets:
+  error_rate_reduction_percent: 40
+  min_audit_coverage_percent: 100

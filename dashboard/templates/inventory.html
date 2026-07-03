@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Inventory — ConfigMaster{% endblock %}
+{% block page_title %}Device Inventory{% endblock %}
+{% block page_subtitle %}{{ summary.total_devices }} devices across {{ groups | length }} groups{% endblock %}
+
+{% block content %}
+<section class="toolbar">
+  <div class="search-box">
+    <input type="search" id="device-search" placeholder="Search by name, IP, site, or platform…" autocomplete="off">
+  </div>
+  <div class="filter-chips" id="type-filters">
+    <button class="chip-filter active" data-filter="all">All</button>
+    <button class="chip-filter" data-filter="switch">Switches</button>
+    <button class="chip-filter" data-filter="router">Routers</button>
+    <button class="chip-filter" data-filter="firewall">Firewalls</button>
+  </div>
+</section>
+
+<section class="content-grid single-col">
+  {% for group in groups %}
+  <div class="panel" data-group-panel>
+    <div class="panel-header">
+      <h2>{{ group.label }}</h2>
+      <span class="panel-meta">{{ group.compliant_count }}/{{ group.device_count }} compliant</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table inventory-table">
+        <thead>
+          <tr>
+            <th>Device</th>
+            <th>IP</th>
+            <th>Type</th>
+            <th>Site</th>
+            <th>Platform</th>
+            <th>Template</th>
+            <th>Last Change</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for device in group.devices %}
+          <tr class="inventory-row" data-type="{{ device.type }}" data-search="{{ device.name }} {{ device.host }} {{ device.site }} {{ device.platform }}">
+            <td>
+              <a href="{{ url_for('device_detail', name=device.name) }}" class="device-link">
+                <span class="device-dot device-dot-{{ device.type }}"></span>
+                {{ device.name }}
+              </a>
+            </td>
+            <td><code>{{ device.host }}</code></td>
+            <td><span class="tag tag-{{ device.type }}">{{ device.type }}</span></td>
+            <td>{{ device.site or '—' }}</td>
+            <td class="muted">{{ device.platform or '—' }}</td>
+            <td><code class="sm">{{ device.template }}</code></td>
+            <td class="muted">{% if device.last_change_id %}<code class="sm">{{ device.last_change_id }}</code>{% else %}—{% endif %}</td>
+            <td><span class="status status-{{ device.status }}">{{ 'Compliant' if device.status == 'pass' else 'Fail' }}</span></td>
+            <td><a href="{{ url_for('device_detail', name=device.name) }}" class="btn-ghost btn-sm">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+  <p id="no-results" class="empty hidden">No devices match your search.</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>initInventoryFilters();</script>
+{% endblock %}

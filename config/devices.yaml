@@ -1,0 +1,191 @@
+# ConfigMaster device inventory
+# Campus network — Linux-based FRR/VyOS devices managed via SSH
+# Last updated: 2025-08-15
+
+metadata:
+  organization: Campus Network Operations
+  environment: production
+  managed_by: netops@campus.example
+  total_devices: 7
+
+groups:
+  core-switches:
+  - sw-core-01
+  - sw-core-02
+  distribution-switches:
+  - sw-dist-01
+  - sw-dist-02
+  edge-routers:
+  - rtr-edge-01
+  - rtr-edge-02
+  firewalls:
+  - fw-dmz-01
+
+devices:
+- name: sw-core-01
+  host: 10.10.1.11
+  type: switch
+  group: core-switches
+  template: switch.j2
+  site: dc-east
+  platform: frr 9.1
+  role: core
+  vars:
+    hostname: sw-core-01
+    site: dc-east
+    vlan_mgmt: 100
+    vlans:
+    - id: 10
+      name: servers
+    - id: 20
+      name: users
+    - id: 30
+      name: guest
+    - id: 40
+      name: iot
+    stp_mode: rapid-pvst
+    port_security: true
+    mgmt_ip: 10.10.1.11/24
+
+- name: sw-core-02
+  host: 10.10.1.12
+  type: switch
+  group: core-switches
+  template: switch.j2
+  site: dc-east
+  platform: frr 9.1
+  role: core
+  vars:
+    hostname: sw-core-02
+    site: dc-east
+    vlan_mgmt: 100
+    vlans:
+    - id: 10
+      name: servers
+    - id: 20
+      name: users
+    - id: 30
+      name: guest
+    - id: 40
+      name: iot
+    stp_mode: rapid-pvst
+    port_security: true
+    mgmt_ip: 10.10.1.12/24
+
+- name: sw-dist-01
+  host: 10.10.2.21
+  type: switch
+  group: distribution-switches
+  template: switch.j2
+  site: bldg-a
+  platform: frr 9.0
+  role: distribution
+  vars:
+    hostname: sw-dist-01
+    site: bldg-a
+    vlan_mgmt: 100
+    vlans:
+    - id: 10
+      name: servers
+    - id: 20
+      name: users
+    stp_mode: rapid-pvst
+    port_security: true
+    mgmt_ip: 10.10.2.21/24
+
+- name: sw-dist-02
+  host: 10.10.2.22
+  type: switch
+  group: distribution-switches
+  template: switch.j2
+  site: bldg-b
+  platform: frr 9.0
+  role: distribution
+  vars:
+    hostname: sw-dist-02
+    site: bldg-b
+    vlan_mgmt: 100
+    vlans:
+    - id: 10
+      name: servers
+    - id: 20
+      name: users
+    stp_mode: rapid-pvst
+    port_security: true
+    mgmt_ip: 10.10.2.22/24
+
+- name: rtr-edge-01
+  host: 10.10.0.1
+  type: router
+  group: edge-routers
+  template: router.j2
+  site: dc-east
+  platform: vyos 1.5
+  role: edge
+  vars:
+    hostname: rtr-edge-01
+    site: dc-east
+    asn: 65001
+    interfaces:
+    - name: eth0
+      ip: 203.0.113.1/30
+      description: WAN uplink — ISP-A
+    - name: eth1
+      ip: 10.10.0.1/24
+      description: Core gateway
+    ospf_area: 0.0.0.0
+
+- name: rtr-edge-02
+  host: 10.10.0.2
+  type: router
+  group: edge-routers
+  template: router.j2
+  site: dc-east
+  platform: vyos 1.5
+  role: edge
+  vars:
+    hostname: rtr-edge-02
+    site: dc-east
+    asn: 65001
+    interfaces:
+    - name: eth0
+      ip: 203.0.113.5/30
+      description: WAN uplink — ISP-B
+    - name: eth1
+      ip: 10.10.0.2/24
+      description: Core gateway
+    ospf_area: 0.0.0.0
+
+- name: fw-dmz-01
+  host: 10.10.3.10
+  type: firewall
+  group: firewalls
+  template: firewall.j2
+  site: dmz
+  platform: vyos 1.5
+  role: perimeter
+  vars:
+    hostname: fw-dmz-01
+    site: dmz
+    zones:
+    - name: trust
+      interfaces:
+      - eth0
+    - name: dmz
+      interfaces:
+      - eth1
+    - name: untrust
+      interfaces:
+      - eth2
+    policies:
+    - from: trust
+      to: dmz
+      action: allow
+      services:
+      - https
+      - ssh
+    - from: dmz
+      to: untrust
+      action: allow
+      services:
+      - https

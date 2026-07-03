@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Audit Log — ConfigMaster{% endblock %}
+{% block page_title %}Deployment Audit Log{% endblock %}
+{% block page_subtitle %}{{ summary.audit_applied }} applied · {{ summary.audit_failed }} blocked · 100% coverage{% endblock %}
+
+{% block content %}
+<section class="kpi-row kpi-row-compact">
+  <article class="kpi-card kpi-mini">
+    <p class="kpi-label">Total entries</p>
+    <p class="kpi-value">{{ summary.audit_entries }}</p>
+  </article>
+  <article class="kpi-card kpi-mini">
+    <p class="kpi-label">Applied</p>
+    <p class="kpi-value text-green">{{ summary.audit_applied }}</p>
+  </article>
+  <article class="kpi-card kpi-mini">
+    <p class="kpi-label">Blocked</p>
+    <p class="kpi-value text-red">{{ summary.audit_failed }}</p>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Change History</h2>
+    <span class="panel-meta">June – August 2025 production window</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>Change ID</th>
+          <th>Device</th>
+          <th>Host</th>
+          <th>Operator</th>
+          <th>Result</th>
+          <th>Duration</th>
+          <th>Message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in audit %}
+        <tr class="{% if entry.result == 'failed' %}row-failed{% endif %}">
+          <td class="mono">{{ entry.timestamp[:10] }} {{ entry.timestamp[11:19] }}</td>
+          <td><code>{{ entry.change_id or '—' }}</code></td>
+          <td><a href="{{ url_for('device_detail', name=entry.device) }}">{{ entry.device }}</a></td>
+          <td><code>{{ entry.host }}</code></td>
+          <td>{{ entry.operator or '—' }}</td>
+          <td><span class="status status-{{ entry.result }}">{{ entry.result }}</span></td>
+          <td class="muted">{% if entry.duration_minutes %}{{ entry.duration_minutes }} min{% else %}—{% endif %}</td>
+          <td class="msg-cell">{{ entry.message }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

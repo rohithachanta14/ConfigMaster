@@ -1,0 +1,64 @@
+! =============================================================================
+! ConfigMaster — Managed Network Configuration
+! Device:    {{ hostname }}
+! Site:      {{ site | default('unknown') }}
+! Template:  switch.j2
+! Generated: {{ generated_at }}
+! Change:    {{ change_id | default('N/A') }}
+! =============================================================================
+! DO NOT EDIT ON DEVICE — changes will be overwritten on next deployment
+! =============================================================================
+
+hostname {{ hostname }}
+
+! --- VLANs ---
+vlan {{ vlan_mgmt }}
+ name management
+
+{% for vlan in vlans %}
+vlan {{ vlan.id }}
+ name {{ vlan.name }}
+{% endfor %}
+
+! --- Spanning Tree ---
+spanning-tree mode {{ stp_mode }}
+spanning-tree vlan 1-4094 priority 4096
+
+{% if port_security %}
+! --- Port Security ---
+port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+{% endif %}
+
+! --- NTP ---
+ntp server 0.pool.ntp.org prefer
+ntp server 1.pool.ntp.org
+
+! --- Logging ---
+logging host 10.10.0.50
+logging trap informational
+logging source-interface vlan{{ vlan_mgmt }}
+
+! --- SSH Hardening ---
+ip ssh version 2
+no ip ssh root-login
+no ip ssh password-auth
+ip ssh max-auth-tries 3
+ip ssh idle-timeout 10
+
+! --- SNMP v3 ---
+no snmp-server community public
+no snmp-server community private
+snmp-server group READONLY v3 auth
+snmp-server user monitor READONLY v3 auth sha
+
+! --- Disable Insecure Services ---
+no service telnet
+no service ftp
+no ip http server
+
+! --- Management ---
+interface vlan{{ vlan_mgmt }}
+ ip address {{ mgmt_ip }}
+ description OOB management

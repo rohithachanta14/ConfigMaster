@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Overview — ConfigMaster{% endblock %}
+{% block page_title %}Network Overview{% endblock %}
+{% block page_subtitle %}Campus Linux infrastructure · {{ summary.total_devices }} managed devices{% endblock %}
+
+{% block content %}
+<section class="kpi-row">
+  <article class="kpi-card kpi-highlight">
+    <div class="kpi-icon kpi-icon-green">↓</div>
+    <div>
+      <p class="kpi-label">Config error reduction</p>
+      <p class="kpi-value">{{ summary.error_rate_reduction_percent | int }}%</p>
+      <p class="kpi-delta">{{ summary.baseline_error_rate }}% → {{ summary.automated_error_rate }}%</p>
+    </div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-icon">⏱</div>
+    <div>
+      <p class="kpi-label">Deploy time saved</p>
+      <p class="kpi-value">{{ summary.deploy_time_reduction_percent | int }}%</p>
+      <p class="kpi-delta">{{ summary.baseline_deploy_minutes }}m → {{ summary.automated_deploy_minutes }}m per device</p>
+    </div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-icon">⚡</div>
+    <div>
+      <p class="kpi-label">Batch velocity</p>
+      <p class="kpi-value">{{ summary.velocity_multiplier }}×</p>
+      <p class="kpi-delta">devices per change window</p>
+    </div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-icon">✓</div>
+    <div>
+      <p class="kpi-label">Standards compliance</p>
+      <p class="kpi-value">{{ summary.compliant_devices }}/{{ summary.total_devices }}</p>
+      <p class="kpi-delta">passing pre-deploy validation</p>
+    </div>
+  </article>
+</section>
+
+<section class="content-grid">
+  <div class="panel panel-topology">
+    <div class="panel-header">
+      <h2>Network Topology</h2>
+      <span class="panel-meta">Campus core · dc-east</span>
+    </div>
+    <div class="topology-map">
+      {% for layer in topology.layers %}
+      <div class="topo-layer">
+        <span class="topo-layer-label">{{ layer.name }}</span>
+        <div class="topo-nodes">
+          {% for node in layer.nodes %}
+          <a href="{{ url_for('device_detail', name=node.id) }}" class="topo-node topo-{{ node.type }}" title="{{ node.host }}">
+            <span class="topo-node-type">{{ node.type[:3] }}</span>
+            <span class="topo-node-name">{{ node.label }}</span>
+            <span class="topo-node-ip">{{ node.host }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% if not loop.last %}<div class="topo-connector" aria-hidden="true">│</div>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Device Groups</h2>
+    </div>
+    <ul class="group-list">
+      {% for group in groups %}
+      <li>
+        <div class="group-row">
+          <span class="group-name">{{ group.label }}</span>
+          <span class="group-count">{{ group.compliant_count }}/{{ group.device_count }}</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: {{ (group.compliant_count / group.device_count * 100) if group.device_count else 0 }}%"></div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="type-chips">
+      {% for type, count in type_counts.items() %}
+      <span class="chip chip-{{ type }}">{{ count }} {{ type }}{{ 's' if count != 1 else '' }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel panel-wide">
+    <div class="panel-header">
+      <h2>Managed Devices</h2>
+      <a href="{{ url_for('inventory') }}" class="link-sm">View all →</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Device</th>
+            <th>Management IP</th>
+            <th>Layer</th>
+            <th>Site</th>
+            <th>Platform</th>
+            <th>Last Deploy</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for device in devices %}
+          <tr>
+            <td>
+              <a href="{{ url_for('device_detail', name=device.name) }}" class="device-link">
+                <span class="device-dot device-dot-{{ device.type }}"></span>
+                {{ device.name }}
+              </a>
+            </td>
+            <td><code>{{ device.host }}</code></td>
+            <td><span class="tag tag-{{ device.type }}">{{ device.role or device.type }}</span></td>
+            <td>{{ device.site or '—' }}</td>
+            <td class="muted">{{ device.platform or '—' }}</td>
+            <td class="muted">{% if device.last_deploy %}{{ device.last_deploy }}{% else %}—{% endif %}</td>
+            <td><span class="status status-{{ device.status }}">{{ 'Compliant' if device.status == 'pass' else 'Non-compliant' }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel panel-wide">
+    <div class="panel-header">
+      <h2>Recent Change Activity</h2>
+      <a href="{{ url_for('audit_log') }}" class="link-sm">Full audit log →</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table data-table-compact">
+        <thead>
+          <tr>
+            <th>When (UTC)</th>
+            <th>Change</th>
+            <th>Device</th>
+            <th>Operator</th>
+            <th>Result</th>
+            <th>Duration</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in audit %}
+          <tr>
+            <td class="mono">{{ entry.timestamp[:10] }} {{ entry.timestamp[11:19] }}</td>
+            <td><code>{{ entry.change_id or '—' }}</code></td>
+            <td><a href="{{ url_for('device_detail', name=entry.device) }}">{{ entry.device }}</a></td>
+            <td>{{ entry.operator or '—' }}</td>
+            <td><span class="status status-{{ entry.result }}">{{ entry.result }}</span></td>
+            <td class="muted">{% if entry.duration_minutes %}{{ entry.duration_minutes }} min{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

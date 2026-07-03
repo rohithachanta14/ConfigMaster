@@ -1,0 +1,52 @@
+! =============================================================================
+! ConfigMaster — Managed Network Configuration
+! Device:    {{ hostname }}
+! Site:      {{ site | default('unknown') }}
+! Template:  firewall.j2
+! Generated: {{ generated_at }}
+! Change:    {{ change_id | default('N/A') }}
+! =============================================================================
+
+hostname {{ hostname }}
+
+! --- Security Zones ---
+{% for zone in zones %}
+zone {{ zone.name }}
+{% for iface in zone.interfaces %}
+ interface {{ iface }}
+{% endfor %}
+{% endfor %}
+
+! --- Security Policies (explicit allow, default deny) ---
+{% for policy in policies %}
+policy {{ policy.from }} to {{ policy.to }}
+ action {{ policy.action }}
+{% for svc in policy.services %}
+ service {{ svc }}
+{% endfor %}
+ log
+{% endfor %}
+
+policy any to any
+ action deny
+ log
+
+! --- NTP ---
+ntp server 0.pool.ntp.org prefer
+ntp server 1.pool.ntp.org
+
+! --- Logging ---
+logging host 10.10.0.50
+logging trap informational
+logging dropped-packets
+
+! --- SSH Hardening ---
+ip ssh version 2
+no ip ssh root-login
+no ip ssh password-auth
+ip ssh max-auth-tries 3
+
+! --- Disable Insecure Services ---
+no service telnet
+no service ftp
+no ip http server

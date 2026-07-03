@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ device.name }} — ConfigMaster{% endblock %}
+{% block page_title %}{{ device.name }}{% endblock %}
+{% block page_subtitle %}{{ device.host }} · {{ device.platform }} · {{ device.site }} · {{ device.group_label }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{{ url_for('index') }}">Overview</a>
+  <span>/</span>
+  <a href="{{ url_for('inventory') }}">Inventory</a>
+  <span>/</span>
+  <span>{{ device.name }}</span>
+</nav>
+
+<section class="device-header">
+  <div class="device-header-badges">
+    <span class="tag tag-{{ device.type }}">{{ device.type }}</span>
+    <span class="tag tag-role">{{ device.role or 'managed' }}</span>
+    {% if device.status == 'pass' %}
+    <span class="status status-pass status-lg">Standards compliant</span>
+    {% else %}
+    <span class="status status-fail status-lg">Non-compliant</span>
+    {% endif %}
+  </div>
+  {% if device.last_deploy %}
+  <p class="device-meta">Last successful deploy: <strong>{{ device.last_deploy }}</strong>{% if device.last_change_id %} via <code>{{ device.last_change_id }}</code>{% endif %}</p>
+  {% endif %}
+</section>
+
+<div class="tabs" role="tablist">
+  <button class="tab active" data-tab="overview" role="tab">Overview</button>
+  <button class="tab" data-tab="config" role="tab">Configuration</button>
+  <button class="tab" data-tab="history" role="tab">Change History</button>
+</div>
+
+<div class="tab-panel active" id="tab-overview">
+  <section class="content-grid device-grid">
+    <div class="panel">
+      <div class="panel-header"><h2>Device Properties</h2></div>
+      <dl class="detail-list">
+        <dt>Management IP</dt><dd><code>{{ device.host }}</code></dd>
+        <dt>Site</dt><dd>{{ device.site or '—' }}</dd>
+        <dt>Platform</dt><dd>{{ device.platform or '—' }}</dd>
+        <dt>Group</dt><dd>{{ device.group_label }}</dd>
+        <dt>Template</dt><dd><code>{{ device.template }}</code></dd>
+        <dt>Role</dt><dd>{{ device.role or '—' }}</dd>
+      </dl>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Standards Validation</h2></div>
+      <ul class="check-list">
+        {% for check in device.standards_checks %}
+        <li class="check-item {% if check.passed and not check.get('warning') %}check-pass{% elif check.get('warning') %}check-warn{% else %}check-fail{% endif %}">
+          <span class="check-icon">{% if check.passed and not check.get('warning') %}✓{% elif check.get('warning') %}!{% else %}✗{% endif %}</span>
+          {{ check.name }}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="tab-panel" id="tab-config">
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Rendered Configuration</h2>
+      <button type="button" class="btn-ghost btn-sm" id="copy-config">Copy to clipboard</button>
+    </div>
+    <pre class="config-preview" id="config-content"><code>{{ device.config_preview }}</code></pre>
+    <p class="config-note">Preview only — production changes require CLI: <code>python scripts/deploy.py --device {{ device.name }} --apply</code></p>
+  </div>
+</div>
+
+<div class="tab-panel" id="tab-history">
+  <div class="panel">
+    <div class="panel-header"><h2>Deployment History</h2></div>
+    {% if device.recent_deployments %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Change ID</th>
+            <th>Operator</th>
+            <th>Result</th>
+            <th>Duration</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in device.recent_deployments %}
+          <tr class="{% if not entry.success and not entry.dry_run %}row-failed{% endif %}">
+            <td class="mono">{{ entry.timestamp[:10] }} {{ entry.timestamp[11:19] }}</td>
+            <td><code>{{ entry.change_id or '—' }}</code></td>
+            <td>{{ entry.operator or '—' }}</td>
+            <td>
+              {% if entry.success and not entry.dry_run %}<span class="status status-applied">applied</span>
+              {% elif entry.dry_run %}<span class="status status-dry-run">dry-run</span>
+              {% else %}<span class="status status-failed">failed</span>{% endif %}
+            </td>
+            <td class="muted">{% if entry.duration_seconds %}{{ (entry.duration_seconds / 60) | round(1) }} min{% else %}—{% endif %}</td>
+            <td class="msg-cell">{{ entry.message }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No deployment history for this device.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>initDeviceTabs(); initCopyConfig();</script>
+{% endblock %}

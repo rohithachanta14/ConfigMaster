@@ -1,0 +1,48 @@
+! =============================================================================
+! ConfigMaster — Managed Network Configuration
+! Device:    {{ hostname }}
+! Site:      {{ site | default('unknown') }}
+! Template:  router.j2
+! Generated: {{ generated_at }}
+! Change:    {{ change_id | default('N/A') }}
+! =============================================================================
+
+hostname {{ hostname }}
+
+! --- BGP ---
+router bgp {{ asn }}
+ bgp router-id {{ host }}
+ bgp log-neighbor-changes
+ no bgp default ipv4-unicast
+
+! --- OSPF ---
+router ospf 1
+ router-id {{ host }}
+ area {{ ospf_area }}
+
+{% for iface in interfaces %}
+! --- Interface {{ iface.name }} ---
+interface {{ iface.name }}
+ description {{ iface.description }}
+ ip address {{ iface.ip }}
+ no shutdown
+{% endfor %}
+
+! --- NTP ---
+ntp server 0.pool.ntp.org prefer
+ntp server 1.pool.ntp.org
+
+! --- Logging ---
+logging host 10.10.0.50
+logging trap informational
+
+! --- SSH Hardening ---
+ip ssh version 2
+no ip ssh root-login
+no ip ssh password-auth
+ip ssh max-auth-tries 3
+
+! --- Disable Insecure Services ---
+no service telnet
+no service ftp
+no ip http server

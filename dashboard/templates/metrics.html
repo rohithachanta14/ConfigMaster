@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Impact Metrics — ConfigMaster{% endblock %}
+{% block page_title %}Impact Metrics{% endblock %}
+{% block page_subtitle %}Measured Jun–Aug 2025 rollout vs. manual baseline{% endblock %}
+
+{% block content %}
+<section class="kpi-row">
+  <article class="kpi-card kpi-highlight">
+    <p class="kpi-label">Configuration errors</p>
+    <p class="kpi-value">-{{ metrics.improvements.error_rate_reduction_percent | int }}%</p>
+    <p class="kpi-delta">primary internship outcome</p>
+  </article>
+  <article class="kpi-card">
+    <p class="kpi-label">Deploy time</p>
+    <p class="kpi-value">-{{ metrics.improvements.deploy_time_reduction_percent | int }}%</p>
+  </article>
+  <article class="kpi-card">
+    <p class="kpi-label">Throughput</p>
+    <p class="kpi-value">{{ metrics.improvements.velocity_multiplier }}×</p>
+  </article>
+  <article class="kpi-card">
+    <p class="kpi-label">Audit coverage</p>
+    <p class="kpi-value">{{ metrics.automated.audit_coverage_percent | int }}%</p>
+  </article>
+</section>
+
+<section class="content-grid metrics-grid">
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Error Rate Comparison</h2>
+      <span class="panel-meta">{{ metrics.baseline.period }}</span>
+    </div>
+    <div class="chart-bars">
+      <div class="chart-row">
+        <span class="chart-label">Manual CLI</span>
+        <div class="chart-track"><div class="chart-bar chart-bar-bad" style="width: {{ metrics.baseline.error_rate_percent }}%"></div></div>
+        <span class="chart-val">{{ metrics.baseline.error_rate_percent }}%</span>
+      </div>
+      <div class="chart-row">
+        <span class="chart-label">ConfigMaster</span>
+        <div class="chart-track"><div class="chart-bar chart-bar-good" style="width: {{ metrics.automated.error_rate_percent }}%"></div></div>
+        <span class="chart-val">{{ metrics.automated.error_rate_percent }}%</span>
+      </div>
+    </div>
+    <p class="chart-note">{{ metrics.baseline.deployments }} manual changes vs. {{ metrics.automated.deployments }} automated</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Deploy Time per Device</h2>
+    </div>
+    <div class="chart-bars">
+      <div class="chart-row">
+        <span class="chart-label">Manual</span>
+        <div class="chart-track"><div class="chart-bar chart-bar-bad" style="width: {{ (metrics.baseline.avg_deploy_time_minutes / 40 * 100) | int }}%"></div></div>
+        <span class="chart-val">{{ metrics.baseline.avg_deploy_time_minutes }} min</span>
+      </div>
+      <div class="chart-row">
+        <span class="chart-label">Automated</span>
+        <div class="chart-track"><div class="chart-bar chart-bar-good" style="width: {{ (metrics.automated.avg_deploy_time_minutes / 40 * 100) | int }}%"></div></div>
+        <span class="chart-val">{{ metrics.automated.avg_deploy_time_minutes }} min</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-wide">
+    <div class="panel-header">
+      <h2>Detailed Comparison</h2>
+      <a href="{{ url_for('static', filename='../../docs/impact-metrics.md') }}" class="link-sm hidden">Methodology</a>
+    </div>
+    <div class="comparison-table-wrap">
+      <table class="data-table comparison-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Manual Baseline</th>
+            <th>ConfigMaster</th>
+            <th>Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Measurement period</td>
+            <td>{{ metrics.baseline.period }}</td>
+            <td>{{ metrics.automated.period }}</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>Total deployments</td>
+            <td>{{ metrics.baseline.deployments }}</td>
+            <td>{{ metrics.automated.deployments }}</td>
+            <td class="text-green">+{{ metrics.automated.deployments - metrics.baseline.deployments }}</td>
+          </tr>
+          <tr>
+            <td>Error rate</td>
+            <td>{{ metrics.baseline.error_rate_percent }}%</td>
+            <td>{{ metrics.automated.error_rate_percent }}%</td>
+            <td class="text-green">-{{ metrics.improvements.error_rate_reduction_percent | int }}%</td>
+          </tr>
+          <tr>
+            <td>Avg deploy time</td>
+            <td>{{ metrics.baseline.avg_deploy_time_minutes }} min</td>
+            <td>{{ metrics.automated.avg_deploy_time_minutes }} min</td>
+            <td class="text-green">-{{ metrics.improvements.deploy_time_reduction_percent | int }}%</td>
+          </tr>
+          <tr>
+            <td>Rollbacks required</td>
+            <td>{{ metrics.baseline.rollbacks }}</td>
+            <td>{{ metrics.automated.rollbacks }}</td>
+            <td class="text-green">-{{ metrics.baseline.rollbacks - metrics.automated.rollbacks }}</td>
+          </tr>
+          <tr>
+            <td>Audit coverage</td>
+            <td>{{ metrics.baseline.audit_coverage_percent }}%</td>
+            <td>{{ metrics.automated.audit_coverage_percent }}%</td>
+            <td class="text-green">+{{ metrics.automated.audit_coverage_percent - metrics.baseline.audit_coverage_percent }} pts</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="methodology-note">Full methodology: <code>docs/impact-metrics.md</code> · Run <code>python scripts/report.py</code> for CLI output</p>
+  </div>
+</section>
+{% endblock %}

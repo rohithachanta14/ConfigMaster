@@ -1,0 +1,64 @@
+# Network configuration standards baseline
+# Used by validators to enforce organizational policy
+
+version: "1.0"
+description: ConfigMaster baseline standards for Linux network devices
+
+global:
+  required_settings:
+  - hostname
+  - ntp_servers
+  - logging
+  - ssh_hardening
+  ntp_servers:
+  - 0.pool.ntp.org
+  - 1.pool.ntp.org
+  logging:
+    level: informational
+    remote_syslog: 10.10.0.50
+  ssh:
+    protocol_version: 2
+    permit_root_login: false
+    password_authentication: false
+    max_auth_tries: 3
+
+device_types:
+  switch:
+    required:
+    - vlan_mgmt
+    - stp_mode
+    - port_security
+    allowed_stp_modes:
+    - rapid-pvst
+    - mst
+    min_vlans: 2
+    port_security_required: true
+
+  router:
+    required:
+    - asn
+    - interfaces
+    - ospf_area
+    min_interfaces: 2
+    ospf_required: true
+
+  firewall:
+    required:
+    - zones
+    - policies
+    min_zones: 3
+    default_policy: deny
+    log_dropped: true
+
+naming:
+  hostname_pattern: "^[a-z]{2,4}-[a-z]+-\\d{2}$"
+  vlan_name_pattern: "^[a-z][a-z0-9_-]{1,31}$"
+
+security:
+  prohibited_services:
+  - telnet
+  - ftp
+  - http
+  required_encryption:
+  - ssh
+  - snmp_v3
